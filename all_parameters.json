@@ -9433,7 +9433,7 @@
     "group": "video",
     "subgroup": "System › Base Setting",
     "order": 5,
-    "evidence": "FS7M2 round 128 (2026-10-18, ALL only): Shooting Mode Custom -> Cine EI and Rec/Out EI Applied Off -> On changed, besides the known Cine EI companions (00023, 00031, 00039, 00069, 00104, 00108, 00125, 00340, 00418, 00423, 00499), only ALL 00444 from 0 to 1 (an ID that only the Mk2 files have; 0 = Off, 1 = On). The menu item is only active in Cine EI mode (manual). The Mk1 files hold an empty value for this ID. FS7M2 round 132 (2026-10-18, ALL + SCENE): Shooting Mode back to Custom left 00444 at 1 (the value stays when Cine EI is left).",
+    "evidence": "FS7M2 round 128 (2026-10-18, ALL only): Shooting Mode Custom -> Cine EI and Rec/Out EI Applied Off -> On changed, besides the known Cine EI companions (00023, 00031, 00039, 00069, 00104, 00108, 00125, 00340, 00418, 00423, 00499), only ALL 00444 from 0 to 1 (an ID that only the Mk2 files have; 0 = Off, 1 = On). The menu item is only active in Cine EI mode (manual). The Mk1 files hold an empty value for this ID. FS7M2 round 132 (2026-10-18, ALL + SCENE): Shooting Mode back to Custom left 00444 at 1 (the value stays when Cine EI is left). A PXW-FS7 (Mk1) file in the factory state (after ALL RESET, 2026-11-10) holds 00444 = 0, so Mk1 firmware that knows the ID writes it; older Mk1 files do not contain it.",
     "widget": {
       "type": "choice",
       "choices": {

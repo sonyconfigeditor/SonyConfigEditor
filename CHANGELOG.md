@@ -3,9 +3,10 @@
 Newest first. `_version` / `_date` in `SonyConfigEditor.py` match the top entry.
 The version number is only raised for a release.
 
-## [Unreleased] - 2026-10-29
+## [Unreleased] - 2026-11-10
 
 ### Changed
+- **New file for the FS7 (Mk1) starts from the camera's factory state** (taken from a factory-state file of an FS7 after ALL RESET) instead of the author's own camera settings; the recording format, area and clock settings keep their previous values.
 - **Opening a file is about three times faster:** the table builds only the tab that is shown at once; the other menus follow in the background one after the other (a tab that you open earlier is built right away, a search or filter builds all of them). Values, undo and saving do not wait for the rows. The background build works in small steps (a few rows each), so the window stays usable.
 
 ### Added
