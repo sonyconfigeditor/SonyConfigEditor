@@ -787,7 +787,7 @@
     "status": "confirmed",
     "evidence": "Pair copied into 00165; sample set C files have 0,0 (memory B unused), sample set B FS7M2 14692,-14857; FS7M2 round 133 (2026-10-20): R Gain <B>, B Gain <B> in steps of 330.16 (always equal to the first two values of 00165).; FS7M2 round 135 (2026-10-20): R Gain, B Gain of memory B that is active now (follows the ND position; 0,0 at ND 3 in round 135). The common memories 00164 / 00165 (ALL 00192 / 00193) do not follow the ND position.; FS7M2 round 136: 15022,0 after the B memories were edited at ND 3 (follows the ND position)",
     "group": "video",
-    "subgroup": "Other"
+    "subgroup": "Paint › White"
   },
   "00165": {
     "name": "White memory B: R gain, B gain, colour temp K (?)",
@@ -1935,8 +1935,7 @@
     "name": "Related to RAW 2K Center (0/2) (?)",
     "status": "hypothesis",
     "group": "video",
-    "subgroup": "System › Base Setting",
-    "order": 20,
+    "subgroup": "Other",
     "evidence": "Equals ALL 00446 (id_map)."
   },
   "00056": {
@@ -3018,11 +3017,25 @@
       }
     }
   },
+  "00166": {
+    "name": "White value <ATW> (common): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00194; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. The only one of these sets that differs between files: 0,0 with 3200, 5200 or 5600 K.",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
   "00167": {
     "name": "White memory <A> at ND 1: R gain, B gain, colour temp",
     "help": "White balance stored for memory A at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
     "status": "confirmed",
     "evidence": "Equals ALL 00195 (FS7M2 rounds 134 and 135): FS7M2 rounds 134 and 135 (2026-10-20, Filter White Memory On, ND switch on Preset, WHT BAL on A): R Gain <A> typed at ND 1: +20 -> 6603,0,3878 (round 134), +22 -> 7428,0,3962 (round 135; 7428 = +22.5 in steps of 330.16).",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
+  "00169": {
+    "name": "White value <ATW> (ND 1): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00197; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
     "group": "video",
     "subgroup": "Paint › White"
   },
@@ -3034,6 +3047,13 @@
     "group": "video",
     "subgroup": "Paint › White"
   },
+  "00172": {
+    "name": "White value <ATW> (ND 2): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00200; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
   "00173": {
     "name": "White memory <A> at ND 3: R gain, B gain, colour temp",
     "help": "White balance stored for memory A at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
@@ -3042,11 +3062,48 @@
     "group": "video",
     "subgroup": "Paint › White"
   },
+  "00175": {
+    "name": "White value <ATW> (ND 3): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00203; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
+  "00176": {
+    "name": "White memory <A> at the last ND position (FS7M2: Variable ND On): R gain, B gain, colour temp",
+    "help": "White balance stored for memory A at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
+    "status": "likely",
+    "evidence": "Same position as ALL 00204; Position in the file: the white memories come in groups of three (memory A, memory B, third set) for the common memory (00192-00194), ND 1, ND 2, ND 3 and CLEAR (all A and B confirmed, rounds 133 to 136); 00204 to 00206 are the group left over, and on the FS7M2 Variable ND On is the ND position left over (the presets in 00422 have the same positions). FS7 files have this group, too, but not the CLEAR group 00474 to 00476; the FS7 has no variable ND filter, so the group means something else there (unknown, perhaps CLEAR). Seen changed in round 134 (R gain +20), which began with the ND switch on Variable; unchanged in rounds 135 and 136 (switch on Preset).",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
+  "00177": {
+    "name": "White memory <B> at the last ND position (FS7M2: Variable ND On): R gain, B gain, colour temp",
+    "help": "White balance stored for memory B at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
+    "status": "likely",
+    "evidence": "Same position as ALL 00205; Position in the file: the white memories come in groups of three (memory A, memory B, third set) for the common memory (00192-00194), ND 1, ND 2, ND 3 and CLEAR (all A and B confirmed, rounds 133 to 136); 00204 to 00206 are the group left over, and on the FS7M2 Variable ND On is the ND position left over (the presets in 00422 have the same positions). FS7 files have this group, too, but not the CLEAR group 00474 to 00476; the FS7 has no variable ND filter, so the group means something else there (unknown, perhaps CLEAR). Never seen changed.",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
+  "00178": {
+    "name": "White value <ATW> (last ND position; FS7M2: Variable ND On): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00206; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
   "00179": {
     "name": "White memory <A> at CLEAR: R gain, B gain, colour temp",
     "help": "White balance stored for memory A at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
     "status": "confirmed",
     "evidence": "Equals ALL 00474 (FS7M2 rounds 134 and 135): FS7M2 rounds 134 and 135: R Gain <A> at ND CLEAR: +10 -> 3467,0,3572, +11 -> 3632,0,3595 (an ID that only the Mk2 files have; the memory of the CLEAR position).",
+    "group": "video",
+    "subgroup": "Paint › White"
+  },
+  "00181": {
+    "name": "White value <ATW> (CLEAR): R gain, B gain, colour temp",
+    "status": "hypothesis",
+    "evidence": "Same position as ALL 00476; Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
     "group": "video",
     "subgroup": "Paint › White"
   },

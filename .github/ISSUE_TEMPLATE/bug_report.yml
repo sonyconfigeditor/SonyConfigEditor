@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: "Version (About dialog)"
-      placeholder: "e.g. 0.9.1"
+      placeholder: "e.g. 0.9.2"
     validations:
       required: true
   - type: dropdown

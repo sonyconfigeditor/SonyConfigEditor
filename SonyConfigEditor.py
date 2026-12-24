@@ -37,8 +37,8 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 from customtkinter.windows.widgets.appearance_mode import AppearanceModeTracker
 
-_version = "0.9.1"
-_date = "2026-11-10"
+_version = "0.9.2"
+_date = "2026-12-24"
 
 APP_NAME = "Sony Config Editor"
 CONTACT_EMAIL = "sonyconfigeditor@gmail.com"
@@ -190,11 +190,12 @@ def empty_user_params(model: str) -> dict | None:
     if model not in MODELS:
         return None
     try:
-        keys = [k for k in SceneFile.load(TEMPLATE_DIR / "PXW-FS7M2.USER").params if k > f"{USER_SLOTS:05d}"]
+        keys = [k for k in template_params(TEMPLATE_DIR / "PXW-FS7M2.USER") if k > f"{USER_SLOTS:05d}"]
     except (OSError, SceneFileError):
         return None
     params = {f"{slot:05d}": "0,0" for slot in range(1, USER_SLOTS + 1)}
-    params.update({k: "0" for k in keys if k not in user_menu_missing_flags(model)})
+    missing = user_menu_missing_flags(model)
+    params.update({k: "0" for k in keys if k not in missing})
     return params
 
 
@@ -347,6 +348,20 @@ def load_param_locks(kind: str) -> list:
 def param_db_models(kind: str) -> list | None:
     """Models a parameter database was derived for (None = no restriction)."""
     return _read_param_file(kind).get("_models")
+
+
+_TEMPLATE_CACHE: dict = {}
+
+
+def template_params(path: Path) -> dict:
+    """Parameters of a template file (a copy). Read again only when the file changes: the header asks for the templates after every edit.
+    Raises OSError / SceneFileError like loading it."""
+    stat = path.stat()
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    cached = _TEMPLATE_CACHE.get(path)
+    if cached is None or cached[0] != stamp:
+        cached = _TEMPLATE_CACHE[path] = (stamp, SceneFile.load(path).params)
+    return dict(cached[1])
 
 
 FACTORY_DIR = TEMPLATE_DIR / "factory"      # the camera's own factory state (SCENE + ALL file after a full reset): what "New" starts from
@@ -797,8 +812,12 @@ def saved_tab(value) -> str:
     return value if isinstance(value, str) and value in GROUP_ICONS else GROUPS[0][0]
 
 
-TABLE_WIDGET_BUDGET = 7600      # widgets of all cached tables plus the one that is built (Windows allows about 10000 window objects per process)
-TABLE_ESTIMATE = {"all": 5200, "scene": 2300, "user": 1500}
+# Widgets of all cached tables plus the one that is built. Windows allows about 10000 window objects per process; a widget gets its object when it is shown for
+# the first time (measured: 5989 widgets, 1316 objects right after opening an ALL file, 5218 after every tab was shown). An ALL and a SCENE table fit, two ALL tables do not.
+TABLE_WIDGET_BUDGET = 8600
+TABLE_ESTIMATE = {"all": 5900, "scene": 2300, "user": 1500}
+WINDOW_OBJECT_LIMIT = 6000  # with more window objects than this, tables that are not shown are destroyed before more is shown (a tab adds up to about 2600)
+DISPOSE_SECONDS = 0.04      # a table that is no longer needed is destroyed in steps of about this length
 
 
 GEOMETRY_PATTERN = re.compile(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)")
@@ -911,6 +930,7 @@ class SceneFile:
     checksum_ok: bool = True
     path: Path | None = None
     number: str = ""   # file number 000-999 (the file name NNN.SCENE / NNN.ALL / NNN.USER), empty if the file name is not a number
+    magic: str = SCENE_MAGIC   # version line of the container, written back as it was read
 
     @staticmethod
     def _checksum(body: str) -> str:
@@ -939,6 +959,7 @@ class SceneFile:
             model=model.strip(),
             checksum_ok=stored_sum.strip().lower() == cls._checksum(body),
             path=path,
+            magic=magic,
         )
         for line in lines[4:]:
             if line.startswith("%%%%") or not line.strip():
@@ -964,7 +985,7 @@ class SceneFile:
 
     def serialize(self) -> str:
         body_lines = [
-            SCENE_MAGIC,
+            self.magic,
             self.name[: SCENE_NAME_WIDTH - 1].ljust(SCENE_NAME_WIDTH, "^"),
             self.model,
             *(f"{k}={v}" for k, v in sorted(self.params.items())),
@@ -974,8 +995,20 @@ class SceneFile:
         return f"{self._checksum(body)}\n{body}"
 
     def save(self, path: Path | None = None) -> None:
+        """Write the file completely or not at all: a full or removed memory card must not leave a cut-off file in place of the old one."""
         target = Path(path or self.path)
-        target.write_bytes(self.serialize().encode("latin-1"))
+        data = self.serialize().encode("latin-1")
+        temp = target.with_name(f"{target.name}.tmp")
+        try:
+            with open(temp, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp, target)
+        except OSError:
+            with contextlib.suppress(OSError):
+                temp.unlink()
+            raise
         self.path = target
         self.checksum_ok = True
 
@@ -1009,7 +1042,7 @@ class SceneSession:
             return empty_user_params(model)
         path = TEMPLATE_DIR / f"{model}.{kind.upper()}"
         try:
-            return SceneFile.load(path).params
+            return template_params(path)
         except (OSError, SceneFileError):
             return None
 
@@ -2275,7 +2308,7 @@ class ModelDialog(ctk.CTkToplevel):
             button = ctk.CTkButton(row, text=label, width=130, command=lambda m=model: self._pick(m))
             button.pack(side="left", padx=6)
             Tooltip(button, help_text, delay=HELP_DELAY)
-        ctk.CTkLabel(self, text=tr("Neutral values from the templates; not a factory state."), text_color="gray").pack(padx=24, pady=(0, 6))
+        ctk.CTkLabel(self, text=tr("Starts from the camera's factory values (FS7: with the program's own recording format and area)."), text_color="gray").pack(padx=24, pady=(0, 6))
         cancel = ctk.CTkButton(self, text=tr("Cancel"), width=app._tr_width("Cancel", 100), fg_color="gray40", hover_color="gray30", command=self.destroy)
         cancel.pack(pady=(0, 16))
         Tooltip(cancel, tr("Closes the window without creating a file."), delay=HELP_DELAY)
@@ -2997,6 +3030,21 @@ def onoff_labels(choices: dict) -> tuple[str, str] | None:
     return on, off
 
 
+def window_objects() -> int:
+    """Number of window objects (USER handles) of this process; Windows allows about 10000. 0 on other systems, which have no such limit."""
+    if sys.platform != "win32":
+        return 0
+    import ctypes
+    kernel, user = ctypes.windll.kernel32, ctypes.windll.user32
+    return user.GetGuiResources(ctypes.c_void_p(kernel.GetCurrentProcess()), 1)
+
+
+def set_state(widget, state: str) -> None:
+    """Set the state of a dropdown or check box, but only when it changes: customtkinter draws the widget again even for the same state."""
+    if widget._state != state:
+        widget.configure(state=state)
+
+
 class OnOffBox(ctk.CTkCheckBox):
     """Check box in place of a dropdown that offers only Off and On. It speaks the language of the dropdown (``set(label)``, ``label()``), so the
     rules of the row keep working: ``set_blocked(reason)`` greys it out while the other state is not possible (`requires`), locks and
@@ -3029,7 +3077,7 @@ class OnOffBox(ctk.CTkCheckBox):
         """The other state is not possible: grey the box out (unless a row lock decides the state) and say why on hover."""
         self.blocked = reason
         if not hasattr(self, "_state_before_lock"):
-            self.configure(state="disabled" if reason else "normal")
+            set_state(self, "disabled" if reason else "normal")
         if not hasattr(self, "_block_tip"):
             self._block_tip = Tooltip(self)
         self._block_tip.text = reason
@@ -3051,6 +3099,7 @@ class TabBar(ctk.CTkFrame):
         self._parts: list = []
         self._lines: list = []
         self._laid_out_for = None
+        self._laying_out = False
         self.bind("<Configure>", self._layout, add="+")
         self.configure(values=values)
 
@@ -3093,6 +3142,20 @@ class TabBar(ctk.CTkFrame):
             return round(button.cget("font").measure(label) * 1.1 * scale)
 
     def _layout(self, _event=None):
+        """Lay the tabs out, again if the width changed meanwhile: setting the size of a button handles waiting events, so the message of a new width can
+        arrive in the middle (a nested layout would be overwritten by the rest of this one, and the last tabs were out of the window)."""
+        if self._laying_out:
+            return
+        self._laying_out = True
+        try:
+            for _ in range(4):
+                self._place_tabs()
+                if self._laid_out_for is None or self._laid_out_for[0] == self.winfo_width():
+                    break
+        finally:
+            self._laying_out = False
+
+    def _place_tabs(self):
         """Tabs in lines like text: as many per line as fit into the width of the bar, each line filled to the full width (a narrow window gets a second line)."""
         buttons = list(self._buttons_dict.items())
         width = self.winfo_width()
@@ -3295,6 +3358,7 @@ class App(ctk.CTk):
         self._last_key: str | None = None
         self._last_t = 0.0
         self._busy = False
+        self._bulk = False      # all values are replaced at once: the display preview is drawn once at the end
         self._built_model: str | None = None
         self._built_kind: str | None = None
         self._built_db: dict = {}
@@ -3315,6 +3379,8 @@ class App(ctk.CTk):
         self._running_builds: dict = {}      # menus that are being built in steps: group -> generator
         self._built_before: dict = {}      # the rows that were there when the build of a menu began
         self._build_job = None
+        self._doomed: list = []      # tables that are being destroyed in steps (_dispose_table)
+        self._dispose_job = None
         self._reflow: list = []               # widgets whose fields wrap to the width of the window (see _reflow_all)
         self._reflow_job = None
         self._rows: dict[str, dict] = {}      # parameter id -> {"label", "widget", "sub"} (for the filter)
@@ -3387,12 +3453,20 @@ class App(ctk.CTk):
         """Scale a pixel value for the plain tk widgets (Windows display scaling / High DPI)."""
         return max(1, round(px * self._scale))
 
+    def _fit_kind_switch(self):
+        """Give every segment of the type switch the width of its text. The buttons can ask for a width of 1 for good when a file is loaded before their
+        layout has settled (their text was cut off then)."""
+        for column, (text, button) in enumerate(self.seg_kind._buttons_dict.items()):
+            width = tkfont.Font(self, font=button._apply_font_scaling(button._font)).measure(text) + round(24 * button._get_widget_scaling())
+            self.seg_kind.grid_columnconfigure(column, minsize=width)
+
     def _on_scaling_changed(self, _widget_scaling: float, window_scaling: float):
         if abs(window_scaling - self._scale) < 0.01:
             return
         self._scale = window_scaling
         self._font.configure(size=-max(1, round(13 * window_scaling)))
         self._font_bold.configure(size=-max(1, round(13 * window_scaling)))
+        self._fit_kind_switch()
         if self.scene:
             self.after_idle(lambda: self._populate(reset_original=False))
 
@@ -3578,6 +3652,7 @@ class App(ctk.CTk):
         keep = (self.var_search.get(), self.var_changed.get(), self.var_known.get())
         for widget in self.winfo_children():
             widget.destroy()
+        self._doomed = []      # (a table that was waiting for its destruction is gone with the window content)
         self._build()
         self._c = self._theme_colors()
         self._window_mode = ctk.get_appearance_mode()
@@ -3633,6 +3708,7 @@ class App(ctk.CTk):
         self.seg_kind = ctk.CTkSegmentedButton(
             head, values=["SCENE", "ALL", "USER"], variable=self.var_kind, command=self._switch_kind, state="disabled", height=26
         )
+        self._fit_kind_switch()
         lbl_id = ctk.CTkLabel(head, text=tr("File ID"))
         self.var_name = tk.StringVar()
         entry_name = ctk.CTkEntry(head, textvariable=self.var_name, width=170, height=26)
@@ -3832,7 +3908,7 @@ class App(ctk.CTk):
             self.session.store[key] = dict(factory_all)
             self.session.baseline[key] = dict(factory_all)
         factory = factory_all is not None and factory_params(model, "scene") is not None
-        self.lbl_status.configure(text=tr("New (factory state of the camera)") if factory else tr("New (neutral values, not a factory state)"))
+        self.lbl_status.configure(text=tr("New (factory state of the camera)") if factory else tr("New (factory values, own recording format and area)"))
         self._bars_changed()
         return True
 
@@ -3940,6 +4016,44 @@ class App(ctk.CTk):
         self._tables = {}
         self._table_sizes = {}
 
+    def _spare_window_objects(self, leaving: bool = False):
+        """Before more is shown: destroy the tables that are not shown (`leaving`: self.table, too, if it is cached) if the process owns many
+        window objects already."""
+        if (self._doomed or self._tables) and window_objects() > WINDOW_OBJECT_LIMIT:
+            while self._doomed:
+                self._doomed.pop().destroy()
+            for key in [k for k, state in self._tables.items() if leaving or state["table"] is not self.table]:
+                self._tables.pop(key)["table"].destroy()
+                getattr(self, "_table_sizes", {}).pop(key, None)
+
+    def _dispose_table(self, table):
+        """Take a table off the screen and destroy it in small steps while the program is idle (all at once takes about 6 s for an ALL file)."""
+        table.pack_forget()
+        if not DEFER_TABS:
+            table.destroy()
+            return
+        for old in self._doomed:      # at most one table waits: window objects are limited
+            old.destroy()
+        self._doomed = [table]
+        if self._dispose_job is None:
+            self._dispose_job = self.after(300, self._dispose_step)
+
+    def _dispose_step(self):
+        self._dispose_job = None
+        end = time.monotonic() + DISPOSE_SECONDS
+        while self._doomed and time.monotonic() < end:
+            table = self._doomed[-1]
+            container = next(iter(table.winfo_children()), None)
+            card = next(iter(container.winfo_children()), None) if container is not None else None
+            if card is not None:
+                card.destroy()
+            elif container is not None:
+                container.destroy()
+            else:
+                self._doomed.pop().destroy()
+        if self._doomed:
+            self._dispose_job = self.after(10, self._dispose_step)
+
     @staticmethod
     def _widget_count(widget) -> int:
         count, stack = 0, [widget]
@@ -3962,7 +4076,7 @@ class App(ctk.CTk):
         for key in list(self._tables):
             if sum(sizes.get(k, 0) for k in self._tables) + estimate <= TABLE_WIDGET_BUDGET:
                 break
-            self._tables.pop(key)["table"].destroy()      # may be the table that is left (then the caller must not touch it any more)
+            self._dispose_table(self._tables.pop(key)["table"])      # may be the table that is left (then the caller must not touch it any more)
             sizes.pop(key, None)
 
     def _populate(self, reset_original: bool = True):
@@ -3986,10 +4100,15 @@ class App(ctk.CTk):
             self._reflow_all()
             return
         if key != self._active_key and self._active_key is not None and self.vars:
-            self._finish_build()
-            self._keep_left_table()      # keep the table we leave (within the budget of widgets)
+            if self._pending_groups and TABLE_ESTIMATE.get(self._active_key[0], 2500) + TABLE_ESTIMATE.get(self.kind, 2500) > TABLE_WIDGET_BUDGET:
+                self._cancel_build()      # both tables do not fit (two ALL tables): the one we leave goes, so its missing rows need not be built first
+                self._dispose_table(self.table)
+            else:
+                self._finish_build()
+                self._keep_left_table()      # keep the table we leave (within the budget of widgets)
             with contextlib.suppress(tk.TclError):      # (destroyed by the budget when it did not fit)
                 self.table.pack_forget()
+            self._spare_window_objects(leaving=True)
             self.table = self._new_table()
             self.entries, self.vars = {}, {}
         else:
@@ -4308,12 +4427,16 @@ class App(ctk.CTk):
                 break
         self._schedule_build(15)
 
-    def _finish_build(self):
-        """Build every deferred menu now (before the table is put away, and in the tests)."""
+    def _cancel_build(self):
+        """Stop the background build (its next step)."""
         if self._build_job is not None:
             with contextlib.suppress(tk.TclError, ValueError):
                 self.after_cancel(self._build_job)
             self._build_job = None
+
+    def _finish_build(self):
+        """Build every deferred menu now (before the table is put away, and in the tests)."""
+        self._cancel_build()
         for group, _title in GROUPS:
             if group in self._pending_groups:
                 self._build_pending(group)
@@ -4374,10 +4497,12 @@ class App(ctk.CTk):
             for key, index in MONITOR_FLAGS.items():
                 if flags is not None and index < len(flags):
                     on = flags[index] != MONITOR_FLAG_OFF.get(key, 1)
-                    panel.monitor_vars[key].set(on)
+                    if panel.monitor_vars[key].get() != on:
+                        panel.monitor_vars[key].set(on)
                     self._monitor_visible[key] = on
             for key, on in self._field_flags().items():
-                panel.monitor_vars[key].set(on)
+                if panel.monitor_vars[key].get() != on:
+                    panel.monitor_vars[key].set(on)
                 self._monitor_visible[key] = on
             panel.monitor.markers = self._marker_state()
             self._update_monitor_locks(panel)
@@ -4665,6 +4790,7 @@ class App(ctk.CTk):
 
     def _apply_filter(self):
         """Show only the matching parameters (blocks with matches are opened while a filter is active)."""
+        self._spare_window_objects()
         if self._filter_job is not None:
             try:
                 self.after_cancel(self._filter_job)
@@ -4805,6 +4931,7 @@ class App(ctk.CTk):
 
     def jump_to(self, group: str):
         """Show a block: without a filter its tab is selected (only that block is in the table), with a filter the table scrolls to its header."""
+        self._spare_window_objects()
         if not self.scene or group not in self._groups:
             return
         if self._filter_active():
@@ -5036,9 +5163,8 @@ class App(ctk.CTk):
                     self._fill_menu(menu, labels, disabled)
                 rule = getattr(menu, "_enabled_when", None)
                 if rule and not hasattr(menu, "_state_before_lock"):      # a row lock (greyed row) has priority
-                    menu.configure(state="normal" if current(rule["field"]) in rule["in"] else "disabled")
-                    if isinstance(menu, OnOffBox) and menu.blocked:
-                        menu.configure(state="disabled")
+                    blocked = isinstance(menu, OnOffBox) and menu.blocked
+                    set_state(menu, "normal" if current(rule["field"]) in rule["in"] and not blocked else "disabled")
             for entry in ecs_entries:
                 rule = entry._enabled_when
                 if rule and not hasattr(entry, "_state_before_lock"):
@@ -5817,13 +5943,17 @@ class App(ctk.CTk):
         self.var_name.set(s.name)
         self.var_number.set(s.number)
         changed = []
-        for key, var in self.vars.items():
-            if var.get() != s.params[key]:
-                var.set(s.params[key])
-                changed.append(key)
+        self._bulk = True
+        try:
+            for key, var in self.vars.items():
+                if var.get() != s.params[key]:
+                    var.set(s.params[key])
+                    changed.append(key)
+        finally:
+            self._bulk = False
         for key in self.vars:
-            self._on_edit(key)
-        self._unlock_all_rows()               # a greyed-out entry ignores new text: unlock every row first, lock again afterwards
+            self._paint_mark(key)
+        self._unlock_rows(set(changed))      # a greyed-out entry ignores new text: unlock the rows that change first, lock again afterwards
         for key in changed:
             refresh = getattr(self.entries.get(key), "_refresh", None)
             if refresh:
@@ -5851,10 +5981,8 @@ class App(ctk.CTk):
             self._update_history_buttons()
         else:
             self._populate(reset_original=False)
-            self._busy = True  # refresh change markers without creating history entries
             for key in self.vars:
-                self._on_edit(key)
-            self._busy = False
+                self._paint_mark(key)
 
     def _state_key(self) -> tuple:
         snap = self._snapshot()
@@ -5941,12 +6069,13 @@ class App(ctk.CTk):
         self._last_key = None
         self._update_history_buttons()
 
-    def _record(self, key: str, force_new: bool = False, merge: bool = False):
+    def _record(self, key: str, force_new: bool = False, merge: bool = False) -> bool:
+        """Put the current state into the history. True if it differs from the last step (then buttons, title and warnings are up to date, too)."""
         if self._busy or not self.scene or not self._hist:
-            return
+            return False
         snap = self._snapshot()
         if snap == self._hist[self._hpos]:
-            return
+            return False
         now = time.monotonic()
         if not force_new and key == self._last_key and (merge or now - self._last_t < COALESCE_SECONDS):
             self._hist[self._hpos] = snap
@@ -5958,6 +6087,7 @@ class App(ctk.CTk):
             self._hpos = len(self._hist) - 1
         self._last_key, self._last_t = key, now
         self._update_history_buttons()
+        return True
 
     # nominal frame rates of the other television system (the 24p family exists in both and stays)
     AREA_NOMINAL = {True: {25: 30, 50: 60, 100: 120}, False: {30: 25, 60: 50, 120: 100}}
@@ -6078,9 +6208,14 @@ class App(ctk.CTk):
 
     @staticmethod
     def _fill_menu(menu, labels: list[str], disabled: dict[str, str]):
-        """Put the labels into a dropdown; entries in `disabled` stay visible but cannot be selected (with the reason)."""
-        menu.configure(values=labels)
+        """Put the labels into a dropdown; entries in `disabled` stay visible but cannot be selected (with the reason).
+        A dropdown that shows exactly this already is left alone (this runs for every dropdown after every edit)."""
         dropdown = menu._dropdown_menu
+        filled = getattr(menu, "_filled", None)
+        if filled is not None and filled[0] is dropdown._values and filled[0] == labels and filled[1] == disabled:      # (another configure(values=...) puts another list there)
+            return
+        menu.configure(values=labels)
+        menu._filled = (labels, dict(disabled))
         tk.Menu.configure(dropdown, disabledforeground="#8a8a8a")
         for i, label in enumerate(labels):
             if label in disabled:
@@ -6170,10 +6305,10 @@ class App(ctk.CTk):
             return subgroup == lock["subgroup"]
         return subgroup.startswith(lock["subgroup_prefix"])
 
-    def _unlock_all_rows(self):
-        """Make every locked row usable again (the next _apply_locks locks what the current values lock)."""
-        for row in self._rows.values():
-            if row.get("locked"):
+    def _unlock_rows(self, keys: set):
+        """Make the locked rows that show one of the parameters `keys` usable again (the next _apply_locks locks what the current values lock)."""
+        for key, row in self._rows.items():
+            if row.get("locked") and (key in keys or keys & set(getattr(row["widget"], "_derived_deps", ()))):
                 row["locked"] = False
                 self._set_enabled(row["widget"], True)
                 row["label"].configure(fg=self._c["label"])
@@ -6758,13 +6893,12 @@ class App(ctk.CTk):
                 self.vars[mirror].set(self.vars[key].get())
             finally:
                 self._busy = False
-        if not self._busy:
-            self._record(key)
-            self._update_warnings()
+        if not self._busy and not self._record(key):
+            self._update_warnings()      # (a new history step has done it already)
         if self.var_changed.get() and not self._busy:
             self._schedule_filter()
         self._paint_mark(key)
-        if key == DISPLAY_FLAGS_ID or key in MARKER_IDS:
+        if not self._bulk and (key == DISPLAY_FLAGS_ID or key in MARKER_IDS):
             self._refresh_vf_preview()      # the display preview follows edits in the table
 
     def _paint_mark(self, key: str):
@@ -6775,6 +6909,9 @@ class App(ctk.CTk):
             return
         ids = {key} | set(getattr(widget, "_derived_deps", ()))
         changed = any(self.vars[pid].get() != self.original.get(pid) for pid in ids if pid in self.vars)
+        if getattr(widget, "_shown_changed", None) == changed:
+            return
+        widget._shown_changed = changed
         if isinstance(widget, ctk.CTkFrame) and hasattr(widget, "_mark"):
             widget._mark.configure(border_color=CHANGED_COLOR if changed else self._c["card"])
         elif isinstance(widget, ctk.CTkFrame):
@@ -6827,14 +6964,18 @@ class App(ctk.CTk):
             return
         try:
             self.scene.save(path)
-        except OSError as exc:
+        except (OSError, UnicodeEncodeError) as exc:      # (a character the file format has no code for)
             messagebox.showerror(APP_NAME, tr("Saving failed:\n{error}").format(error=exc))
             return
         self.scene.number = path.stem if len(path.stem) == 3 and path.stem.isdigit() else self.scene.number
         self._last_dir = path.parent
         save_settings(last_dir=str(path.parent))
         self._remember_recent(path)
-        self._populate()
+        if self._can_refresh_in_place():      # the table shows these values already: only the marks of the changed rows go
+            self._refresh_in_place(reset_original=True)
+            self._table_footer()
+        else:
+            self._populate()
         self.lbl_status.configure(text=tr("Saved: {path}").format(path=path))
         self._bars_changed()
         self._saved = self._state_key()

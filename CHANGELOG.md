@@ -3,13 +3,24 @@
 Newest first. `_version` / `_date` in `SonyConfigEditor.py` match the top entry.
 The version number is only raised for a release.
 
-## [Unreleased] - 2026-11-10
+## [0.9.2] - 2026-12-24
 
 ### Changed
-- **New file for the FS7 (Mk1) starts from the camera's factory state** (taken from a factory-state file of an FS7 after ALL RESET) instead of the author's own camera settings; the recording format, area and clock settings keep their previous values.
+- **Much faster editing:** an edit, undo and redo, saving, and opening another file of the same type update only what changes instead of the whole table (measured with an ALL file: edit 0.5 s -> 0.02 s, undo 5 s -> 0.2 s, saving 14 s -> 0.1 s, opening the next file 5 s -> 0.3 s). Switching back and forth between SCENE and ALL usually shows the table that is already there; switching the camera model of an ALL file waits less.
+- **Safer saving:** the file is written completely before it replaces the old one, so a full or removed memory card cannot leave a cut-off file. The version line of a file is written back as it was read.
+- **SDI/HDMI Rec Control** also sets the value the camera changes along with it (ALL 00254).
+- **New file for the FS7 (Mk1) starts from the camera's factory state** (taken from a factory-state file of an FS7 after ALL RESET) instead of the author's own camera settings; the recording format, area and clock settings keep their previous values. The New window and the status line say so.
 - **Opening a file is about three times faster:** the table builds only the tab that is shown at once; the other menus follow in the background one after the other (a tab that you open earlier is built right away, a search or filter builds all of them). Values, undo and saving do not wait for the rows. The background build works in small steps (a few rows each), so the window stays usable.
 
+### Fixed
+- The three fields of the type switch (SCENE / ALL / USER) could be too narrow to read their text after opening a file.
+- In a narrow window the last tabs could be out of the window after opening a file.
+- SCENE 00145 (active white memory B) stands under Paint › White now, not under Unknown.
+- The System tab is empty (greyed out) for SCENE files now: its only entry (00142, meaning not known for certain) stands under Unknown.
+- A file ID or value with a character the file format cannot hold gives a message when saving (it failed without one).
+
 ### Added
+- **Paint › White:** eight more values have a name in SCENE and ALL files: the white memories A and B at the last ND position (Variable ND On of the FS7M2; likely, with input fields in ALL files) and the third value set per ND position, assumed to belong to ATW (hypothesis).
 - **Recording › SDI/HDMI Rec Control** (Off, SDI/HDMI Remote I/F, Parallel Rec) is now a named setting in ALL files (marked as likely; the middle value is assumed).
 - **User menu:** every slot says in one sentence what the chosen menu item is (under its raw value), for all 77 menu items, in all ten languages.
 - **Explanations as tooltips** for the four menus of the menu bar (File, Edit, View, Help), the New, About, Compare and Open windows and for the controls of the import windows (search, filters, All / None / Invert selection / Known only, Import selection, Import all known, Cancel, Show differences; for user menus the two placement choices), in all ten languages.

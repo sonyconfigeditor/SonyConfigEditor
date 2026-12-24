@@ -2926,6 +2926,113 @@
     "group": "video",
     "subgroup": "System › Codec / Rec Format"
   },
+  "00194": {
+    "name": "White value <ATW> (common) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00166",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. The only one of these sets that differs between files: 0,0 with 3200, 5200 or 5600 K.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.1
+  },
+  "00197": {
+    "name": "White value <ATW> (ND 1) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00169",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.3
+  },
+  "00200": {
+    "name": "White value <ATW> (ND 2) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00172",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.4
+  },
+  "00203": {
+    "name": "White value <ATW> (ND 3) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00175",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.5
+  },
+  "00204": {
+    "name": "White Memory <A> at the last ND position (FS7M2: Variable ND On) (R Gain, B Gain; Color Temp)",
+    "help": "White balance stored for memory A at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
+    "status": "likely",
+    "scene_equivalent": "00176",
+    "evidence": "Position in the file: the white memories come in groups of three (memory A, memory B, third set) for the common memory (00192-00194), ND 1, ND 2, ND 3 and CLEAR (all A and B confirmed, rounds 133 to 136); 00204 to 00206 are the group left over, and on the FS7M2 Variable ND On is the ND position left over (the presets in 00422 have the same positions). FS7 files have this group, too, but not the CLEAR group 00474 to 00476; the FS7 has no variable ND filter, so the group means something else there (unknown, perhaps CLEAR). Seen changed in round 134 (R gain +20), which began with the ND switch on Variable; unchanged in rounds 135 and 136 (switch on Preset).",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 27.2,
+    "widget": {
+      "type": "stepfields",
+      "unit": 330.16,
+      "range": [
+        -99,
+        99
+      ],
+      "fields": [
+        {
+          "index": 0,
+          "label": "R Gain <A> (FS7M2: Variable ND On)",
+          "trunc": true
+        },
+        {
+          "index": 1,
+          "label": "B Gain <A> (FS7M2: Variable ND On)",
+          "trunc": true
+        }
+      ],
+      "note": "R Gain and B Gain are stored finer than the menu step; the camera shows the step cut towards zero (5117 = +15, -8584 = -26). Color Temp Balance, which the camera shows, is the mean of both gains. The third value of the row, the colour temperature in K, is worked out by the camera from the gains and is not changed here. The items of the memory can be edited with the WHT BAL switch on A (memory A) or B (memory B)."
+    }
+  },
+  "00205": {
+    "name": "White Memory <B> at the last ND position (FS7M2: Variable ND On) (R Gain, B Gain; Color Temp)",
+    "help": "White balance stored for memory B at this ND filter position (R gain, B gain and the resulting colour temperature). Used when \"Filter White Memory\" is on.",
+    "status": "likely",
+    "scene_equivalent": "00177",
+    "evidence": "Position in the file: the white memories come in groups of three (memory A, memory B, third set) for the common memory (00192-00194), ND 1, ND 2, ND 3 and CLEAR (all A and B confirmed, rounds 133 to 136); 00204 to 00206 are the group left over, and on the FS7M2 Variable ND On is the ND position left over (the presets in 00422 have the same positions). FS7 files have this group, too, but not the CLEAR group 00474 to 00476; the FS7 has no variable ND filter, so the group means something else there (unknown, perhaps CLEAR). Never seen changed.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 30.2,
+    "widget": {
+      "type": "stepfields",
+      "unit": 330.16,
+      "range": [
+        -99,
+        99
+      ],
+      "fields": [
+        {
+          "index": 0,
+          "label": "R Gain <B> (FS7M2: Variable ND On)",
+          "trunc": true
+        },
+        {
+          "index": 1,
+          "label": "B Gain <B> (FS7M2: Variable ND On)",
+          "trunc": true
+        }
+      ],
+      "note": "R Gain and B Gain are stored finer than the menu step; the camera shows the step cut towards zero (5117 = +15, -8584 = -26). Color Temp Balance, which the camera shows, is the mean of both gains. The third value of the row, the colour temperature in K, is worked out by the camera from the gains and is not changed here. The items of the memory can be edited with the WHT BAL switch on A (memory A) or B (memory B)."
+    }
+  },
+  "00206": {
+    "name": "White value <ATW> (last ND position; FS7M2: Variable ND On) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00178",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.6
+  },
   "00285": {
     "name": "Clipname (Title Prefix)",
     "help": "The title part of the clip name when Auto Naming is set to Title; the clip number follows it. By default it is a camera specific ID made of the last three digits of the serial number.",
@@ -3378,6 +3485,15 @@
       "text": "Matrix active",
       "note": "With Off, Preset Matrix and User Matrix are greyed out (Multi Matrix has its own switch)."
     }
+  },
+  "00476": {
+    "name": "White value <ATW> (CLEAR) (R Gain, B Gain; Color Temp)",
+    "status": "hypothesis",
+    "scene_equivalent": "00181",
+    "evidence": "Third set of its group after memory A and memory B; the menu lists <A>, <B>, <ATW> in this order. It is not the preset of the ND position (changing the presets in 00422 did not change it). Never changed alone, so this is an assumption. Always 0,0,3200 so far.",
+    "group": "video",
+    "subgroup": "Paint › White",
+    "order": 31.2
   },
   "00499": {
     "name": "Shockless White",
@@ -8292,13 +8408,30 @@
     "group": "video",
     "subgroup": "Recording › SDI/HDMI Rec Control",
     "order": 1,
-    "evidence": "FS7M2 round 143 (2026-10-29): SDI/HDMI Rec Control Off -> Parallel Rec changed ALL 00154 from 0 to 2 (ALL only; 00254 changed 0 -> 1 in the same round, cause unknown). The camera offers Off, SDI/HDMI Remote I/F, Parallel Rec; Off = 0 and Parallel Rec = 2 seen, SDI/HDMI Remote I/F = 1 assumed from the menu order.",
+    "evidence": "FS7M2 round 143 (2026-10-29): SDI/HDMI Rec Control Off -> Parallel Rec changed ALL 00154 from 0 to 2 (ALL only; 00254 changed 0 -> 1 in the same round). Comparison of all 187 different ALL files (2026-12-23): 00254 is 0 exactly when 00154 is 0 (158 files) and 1 when 00154 is 1 (28 files of an FS7) or 2 (1 file), so 00254 follows this setting and is set along with it. The camera offers Off, SDI/HDMI Remote I/F, Parallel Rec; Off = 0 and Parallel Rec = 2 seen, SDI/HDMI Remote I/F = 1 assumed from the menu order.",
     "widget": {
       "type": "choice",
       "choices": {
         "0": "Off",
         "1": "SDI/HDMI Remote I/F – assumption",
         "2": "Parallel Rec"
+      },
+      "companions": {
+        "0": {
+          "00254": {
+            "0": "0"
+          }
+        },
+        "1": {
+          "00254": {
+            "0": "1"
+          }
+        },
+        "2": {
+          "00254": {
+            "0": "1"
+          }
+        }
       }
     }
   },
